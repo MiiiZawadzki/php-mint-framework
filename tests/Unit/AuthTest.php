@@ -65,6 +65,36 @@ describe('Auth', function () {
             expect($session->get('auth_user_id'))->toBe(1);
         });
 
+        it('login gives the session a new id', function () {
+            $session = createTestSession();
+            $auth = createAuthWithDb($this->pdo, $session, createAuthMockRequest());
+
+            $auth->attempt('testuser', 'secret123');
+
+            expect($session->regenerated)->toBe(1);
+        });
+
+        it('failed login keeps the session id', function () {
+            $session = createTestSession();
+            $auth = createAuthWithDb($this->pdo, $session, createAuthMockRequest());
+
+            $auth->attempt('testuser', 'wrongpassword');
+
+            expect($session->regenerated)->toBe(0);
+        });
+
+        it('logout removes all session data', function () {
+            $session = createTestSession();
+            $auth = createAuthWithDb($this->pdo, $session, createAuthMockRequest());
+
+            $auth->attempt('testuser', 'secret123');
+            $session->set('other', 'value');
+            $auth->logout();
+
+            expect($session->has('other'))->toBeFalse();
+            expect($session->regenerated)->toBe(2);
+        });
+
         it('logout clears user from session', function () {
             $session = createTestSession();
             $request = createAuthMockRequest();
@@ -158,6 +188,8 @@ function createTestSession(): SessionManager
     return new class extends SessionManager {
         private array $data = [];
 
+        public int $regenerated = 0;
+
         public function __construct()
         {
             // Do NOT call parent — avoid session_start() in tests
@@ -183,9 +215,15 @@ function createTestSession(): SessionManager
             unset($this->data[$key]);
         }
 
+        public function regenerate(): void
+        {
+            $this->regenerated++;
+        }
+
         public function destroy(): void
         {
             $this->data = [];
+            $this->regenerate();
         }
     };
 }

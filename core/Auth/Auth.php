@@ -56,19 +56,21 @@ class Auth
      */
     public function login(User $user): void
     {
+        // A new ID, so an ID known before login can't be used after it
+        $this->session->regenerate();
         $this->session->set('auth_user_id', $user->id);
         $this->user = $user;
         $this->resolved = true;
     }
 
     /**
-     * Log out the current user.
+     * Log out the current user and delete all their session data.
      *
      * @return void
      */
     public function logout(): void
     {
-        $this->session->remove('auth_user_id');
+        $this->session->destroy();
         $this->user = null;
         $this->resolved = true;
     }

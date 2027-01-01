@@ -12,8 +12,27 @@ class SessionManager
     public function __construct()
     {
         if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+            session_start([
+                // Ignore session IDs that the server did not create itself
+                'use_strict_mode' => true,
+                // Hide the cookie from JavaScript
+                'cookie_httponly' => true,
+                // Don't send the cookie with forms posted from other sites
+                'cookie_samesite' => 'Lax',
+                // On HTTPS, never send the cookie over plain HTTP
+                'cookie_secure' => $this->isHttps(),
+            ]);
         }
+    }
+
+    /**
+     * Give the session a new ID and keep its data. The old ID stops working.
+     *
+     * @return void
+     */
+    public function regenerate(): void
+    {
+        session_regenerate_id(true);
     }
 
     /**
@@ -66,12 +85,26 @@ class SessionManager
     }
 
     /**
-     * Destroy the session.
+     * Delete all session data and continue with a new, empty session.
      *
      * @return void
      */
     public function destroy(): void
     {
-        session_destroy();
+        $_SESSION = [];
+        $this->regenerate();
+    }
+
+    /**
+     * Check if the visitor uses HTTPS, directly or through a proxy.
+     *
+     * @return bool
+     */
+    private function isHttps(): bool
+    {
+        $https = strtolower($_SERVER['HTTPS'] ?? '');
+
+        return ($https !== '' && $https !== 'off')
+            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     }
 }
