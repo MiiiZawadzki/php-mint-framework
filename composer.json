@@ -1,7 +1,7 @@
 {
     "name": "miiizawadzki/php-mint-framework",
-    "description": "A minimal PHP framework",
-    "version": "0.0.0",
+    "description": "PHP Mint, a small PHP framework with a demo app, built as a learning project",
+    "version": "0.1.0",
     "type": "project",
     "require": {
         "php": ">=8.3",

@@ -6,7 +6,7 @@
 }
 
 body {
-    font-family: "Courier New", Courier, monospace; /* Monospace dla surowości */
+    font-family: "Courier New", Courier, monospace; /* Monospace for a raw look */
     background-color: var(--bg-color);
     color: var(--text-color);
     margin: 0;

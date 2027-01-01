@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PHP-mini | Framework</title>
+    <title>PHP Mint | A small PHP framework</title>
     <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
 </nav>
 
 <div class="container">
-    <h1>PHP-MINT</h1>
+    <h1>PHP Mint</h1>
 
     <div class="description">
         Build it <span id="dynamic-text">Fast</span>.
