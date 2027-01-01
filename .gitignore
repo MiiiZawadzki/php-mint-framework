@@ -3,4 +3,4 @@ composer.lock
 .DS_Store
 .idea/
 .opencode/
-database/database.sqlite
+database/*.sqlite*

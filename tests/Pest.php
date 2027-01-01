@@ -7,6 +7,9 @@ use Mint\Core\Database\MigrationRepository;
 use Mint\Core\Database\MigrationRunner;
 use Mint\Core\Http\SessionManager;
 
+require_once __DIR__ . '/Support/TestServer.php';
+require_once __DIR__ . '/Support/TestBrowser.php';
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
