@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Mint\Core\Auth\Auth;
+use Mint\Core\Http\Csrf;
 use Mint\Core\Http\Request;
 use Mint\Core\Http\SessionManager;
 
@@ -72,6 +73,16 @@ describe('Auth', function () {
             $auth->attempt('testuser', 'secret123');
 
             expect($session->regenerated)->toBe(1);
+        });
+
+        it('login replaces the csrf token', function () {
+            $session = createTestSession();
+            $auth = createAuthWithDb($this->pdo, $session, createAuthMockRequest());
+            $token = (new Csrf($session))->token();
+
+            $auth->attempt('testuser', 'secret123');
+
+            expect((new Csrf($session))->token())->not->toBe($token);
         });
 
         it('failed login keeps the session id', function () {
@@ -178,55 +189,6 @@ describe('Auth', function () {
 });
 
 // Helper functions for auth tests
-
-/**
- * Creates a mock session that stores data in a plain array (no actual PHP session).
- */
-function createTestSession(): SessionManager
-{
-    // Use a simple in-memory stub instead of real sessions
-    return new class extends SessionManager {
-        private array $data = [];
-
-        public int $regenerated = 0;
-
-        public function __construct()
-        {
-            // Do NOT call parent — avoid session_start() in tests
-        }
-
-        public function set(string $key, mixed $value): void
-        {
-            $this->data[$key] = $value;
-        }
-
-        public function get(string $key): mixed
-        {
-            return $this->data[$key] ?? null;
-        }
-
-        public function has(string $key): bool
-        {
-            return isset($this->data[$key]);
-        }
-
-        public function remove(string $key): void
-        {
-            unset($this->data[$key]);
-        }
-
-        public function regenerate(): void
-        {
-            $this->regenerated++;
-        }
-
-        public function destroy(): void
-        {
-            $this->data = [];
-            $this->regenerate();
-        }
-    };
-}
 
 function createAuthMockRequest(string $method = 'GET', string $uri = '/', array $headers = []): Request
 {

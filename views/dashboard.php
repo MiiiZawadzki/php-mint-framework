@@ -10,6 +10,7 @@
 
 <nav class="corner-nav">
     <form method="POST" action="/logout">
+        <?= csrf_field() ?>
         <button type="submit" class="btn btn-danger">LOGOUT</button>
     </form>
 </nav>

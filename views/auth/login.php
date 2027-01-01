@@ -28,6 +28,7 @@
     endif; ?>
 
     <form method="POST" action="/login" class="auth-form">
+        <?= csrf_field() ?>
         <div class="form-group">
             <label for="username">USERNAME</label>
             <input type="text" id="username" name="username" required autofocus>

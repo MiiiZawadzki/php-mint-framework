@@ -7,9 +7,89 @@ namespace Mint\Core\Http;
 class SessionManager
 {
     /**
-     * Start the session if not already started.
+     * Give the session a new ID and keep its data. The old ID stops working.
+     *
+     * @return void
      */
-    public function __construct()
+    public function regenerate(): void
+    {
+        $this->start();
+        session_regenerate_id(true);
+    }
+
+    /**
+     * Set a session value.
+     *
+     * @param string $key
+     * @param mixed  $value
+     *
+     * @return void
+     */
+    public function set(string $key, mixed $value): void
+    {
+        $this->start();
+        $_SESSION[$key] = $value;
+    }
+
+    /**
+     * Get a session value.
+     *
+     * @param string $key
+     *
+     * @return mixed
+     */
+    public function get(string $key): mixed
+    {
+        $this->resume();
+
+        return $_SESSION[$key] ?? null;
+    }
+
+    /**
+     * Check if a session key exists.
+     *
+     * @param string $key
+     *
+     * @return bool
+     */
+    public function has(string $key): bool
+    {
+        $this->resume();
+
+        return isset($_SESSION[$key]);
+    }
+
+    /**
+     * Remove a session value.
+     *
+     * @param string $key
+     *
+     * @return void
+     */
+    public function remove(string $key): void
+    {
+        $this->resume();
+        unset($_SESSION[$key]);
+    }
+
+    /**
+     * Delete all session data and continue with a new, empty session.
+     *
+     * @return void
+     */
+    public function destroy(): void
+    {
+        $this->start();
+        $_SESSION = [];
+        $this->regenerate();
+    }
+
+    /**
+     * Start the session if not already started.
+     *
+     * @return void
+     */
+    private function start(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start([
@@ -26,73 +106,18 @@ class SessionManager
     }
 
     /**
-     * Give the session a new ID and keep its data. The old ID stops working.
+     * Load the session only if the visitor already has one.
+     *
+     * Reading must not create a session: a form sent from another site comes
+     * without the cookie, and a new cookie would log the visitor out.
      *
      * @return void
      */
-    public function regenerate(): void
+    private function resume(): void
     {
-        session_regenerate_id(true);
-    }
-
-    /**
-     * Set a session value.
-     *
-     * @param string $key
-     * @param mixed  $value
-     *
-     * @return void
-     */
-    public function set(string $key, mixed $value): void
-    {
-        $_SESSION[$key] = $value;
-    }
-
-    /**
-     * Get a session value.
-     *
-     * @param string $key
-     *
-     * @return mixed
-     */
-    public function get(string $key): mixed
-    {
-        return $_SESSION[$key] ?? null;
-    }
-
-    /**
-     * Check if a session key exists.
-     *
-     * @param string $key
-     *
-     * @return bool
-     */
-    public function has(string $key): bool
-    {
-        return isset($_SESSION[$key]);
-    }
-
-    /**
-     * Remove a session value.
-     *
-     * @param string $key
-     *
-     * @return void
-     */
-    public function remove(string $key): void
-    {
-        unset($_SESSION[$key]);
-    }
-
-    /**
-     * Delete all session data and continue with a new, empty session.
-     *
-     * @return void
-     */
-    public function destroy(): void
-    {
-        $_SESSION = [];
-        $this->regenerate();
+        if (isset($_COOKIE[session_name()])) {
+            $this->start();
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mint\Core\Auth;
 
 use App\Models\User;
+use Mint\Core\Http\Csrf;
 use Mint\Core\Http\Request;
 use Mint\Core\Http\SessionManager;
 
@@ -56,8 +57,9 @@ class Auth
      */
     public function login(User $user): void
     {
-        // A new ID, so an ID known before login can't be used after it
+        // New session ID and CSRF token, so ones known before login can't be used after it
         $this->session->regenerate();
+        $this->session->remove(Csrf::SESSION_KEY);
         $this->session->set('auth_user_id', $user->id);
         $this->user = $user;
         $this->resolved = true;
