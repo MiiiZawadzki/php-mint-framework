@@ -1,5 +1,5 @@
 /vendor/
-composer.lock
+/.phpunit.cache/
 .DS_Store
 .idea/
 .opencode/
