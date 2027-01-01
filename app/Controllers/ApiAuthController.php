@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\User;
+use App\Requests\Credentials;
 use Mint\Core\Auth\Auth;
 use Mint\Core\Http\Request;
 use Mint\Core\Http\Response;
@@ -27,18 +28,17 @@ class ApiAuthController
      */
     public function login(Request $request, Response $response): void
     {
-        $input = $request->getJson();
-        $username = trim($input['username'] ?? '');
-        $password = $input['password'] ?? '';
+        $credentials = new Credentials($request->getJson());
 
-        if ($username === '' || $password === '') {
-            $response->send(['error' => 'Username and password are required.'], 422);
+        $error = $credentials->loginError();
+        if ($error !== null) {
+            $response->send(['error' => $error], 422);
             return;
         }
 
-        $user = User::findByUsername($username);
+        $user = User::findByUsername($credentials->username);
 
-        if (!$user || !$user->verifyPassword($password)) {
+        if (!$user || !$user->verifyPassword($credentials->password)) {
             $response->send(['error' => 'Invalid credentials.'], 401);
             return;
         }
@@ -58,48 +58,23 @@ class ApiAuthController
      */
     public function register(Request $request, Response $response): void
     {
-        $input = $request->getJson();
-        $username = trim($input['username'] ?? '');
-        $password = $input['password'] ?? '';
-        $passwordConfirmation = $input['password_confirmation'] ?? '';
+        $credentials = new Credentials($request->getJson());
 
-        $error = $this->validateRegistrationInput($username, $password, $passwordConfirmation);
+        $error = $credentials->registrationError();
         if ($error !== null) {
-            $response->send(['error' => $error['error']], $error['status']);
+            $response->send(['error' => $error], 422);
             return;
         }
 
-        $user = User::create($username, $password);
+        if (User::findByUsername($credentials->username) !== null) {
+            $response->send(['error' => 'Username already taken.'], 409);
+            return;
+        }
+
+        $user = User::create($credentials->username, $credentials->password);
         $token = $user->generateApiToken();
 
         $response->send($this->userTokenPayload($user, $token), 201);
-    }
-
-    /**
-     * @param  string  $username
-     * @param  string  $password
-     * @param  string  $confirmation
-     * @return array|null
-     */
-    private function validateRegistrationInput(string $username, string $password, string $confirmation): ?array
-    {
-        if ($username === '' || $password === '') {
-            return ['error' => 'Username and password are required.', 'status' => 422];
-        }
-
-        if (strlen($password) < 6) {
-            return ['error' => 'Password must be at least 6 characters.', 'status' => 422];
-        }
-
-        if ($password !== $confirmation) {
-            return ['error' => 'Passwords do not match.', 'status' => 422];
-        }
-
-        if (User::findByUsername($username) !== null) {
-            return ['error' => 'Username already taken.', 'status' => 409];
-        }
-
-        return null;
     }
 
     /**

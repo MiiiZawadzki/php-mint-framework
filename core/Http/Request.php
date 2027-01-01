@@ -23,7 +23,8 @@ class Request
      */
     public function getUri(): string
     {
-        return parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        // parse_url() fails on paths such as "//"
+        return preg_split('/[?#]/', $_SERVER['REQUEST_URI'], 2)[0];
     }
 
     /**

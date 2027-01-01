@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\User;
+use App\Requests\Credentials;
 use Mint\Core\Auth\Auth;
 use Mint\Core\Http\Request;
 use Mint\Core\Http\Response;
@@ -37,16 +38,15 @@ class AuthController
      */
     public function login(Request $request, Response $response): void
     {
-        $input = $request->getInput();
-        $username = trim($input['username'] ?? '');
-        $password = $input['password'] ?? '';
+        $credentials = new Credentials($request->getInput());
 
-        if ($username === '' || $password === '') {
-            $this->renderLogin($response, 'Username and password are required.');
+        $error = $credentials->loginError();
+        if ($error !== null) {
+            $this->renderLogin($response, $error);
             return;
         }
 
-        if (!$this->auth->attempt($username, $password)) {
+        if (!$this->auth->attempt($credentials->username, $credentials->password)) {
             $this->renderLogin($response, 'Invalid username or password.');
             return;
         }
@@ -75,18 +75,20 @@ class AuthController
      */
     public function register(Request $request, Response $response): void
     {
-        $input = $request->getInput();
-        $username = trim($input['username'] ?? '');
-        $password = $input['password'] ?? '';
-        $passwordConfirmation = $input['password_confirmation'] ?? '';
+        $credentials = new Credentials($request->getInput());
 
-        $error = $this->validateRegistrationInput($username, $password, $passwordConfirmation);
+        $error = $credentials->registrationError();
         if ($error !== null) {
             $this->renderRegister($response, $error);
             return;
         }
 
-        $user = User::create($username, $password);
+        if (User::findByUsername($credentials->username) !== null) {
+            $this->renderRegister($response, 'Username already taken.');
+            return;
+        }
+
+        $user = User::create($credentials->username, $credentials->password);
         $this->auth->login($user);
 
         $response->redirect('/dashboard');
@@ -123,32 +125,5 @@ class AuthController
     private function renderRegister(Response $response, ?string $error = null): void
     {
         $response->render(__DIR__ . '/../../views/auth/register.php', ['error' => $error]);
-    }
-
-    /**
-     * @param  string  $username
-     * @param  string  $password
-     * @param  string  $confirmation
-     * @return string|null
-     */
-    private function validateRegistrationInput(string $username, string $password, string $confirmation): ?string
-    {
-        if ($username === '' || $password === '') {
-            return 'Username and password are required.';
-        }
-
-        if (strlen($password) < 6) {
-            return 'Password must be at least 6 characters.';
-        }
-
-        if ($password !== $confirmation) {
-            return 'Passwords do not match.';
-        }
-
-        if (User::findByUsername($username) !== null) {
-            return 'Username already taken.';
-        }
-
-        return null;
     }
 }
