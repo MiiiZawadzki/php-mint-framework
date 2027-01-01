@@ -11,6 +11,7 @@ use Mint\Core\Http\Response;
 
 /**
  * Middleware that requires a valid API token (Bearer token in Authorization header).
+ * A login session from the website is not enough, because the API has no CSRF check.
  * Returns 401 JSON response if not authenticated.
  */
 readonly class ApiAuthMiddleware implements MiddlewareInterface
@@ -28,7 +29,7 @@ readonly class ApiAuthMiddleware implements MiddlewareInterface
      */
     public function handle(Request $request, callable $next): void
     {
-        if ($this->auth->guest()) {
+        if ($request->getBearerToken() === null || $this->auth->guest()) {
             $this->response->send(['error' => 'Unauthenticated.'], 401);
             return;
         }

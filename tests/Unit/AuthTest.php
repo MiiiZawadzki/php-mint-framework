@@ -2,25 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Mint\Core\Auth\Auth;
 use Mint\Core\Http\Csrf;
 use Mint\Core\Http\Request;
 use Mint\Core\Http\SessionManager;
 
 beforeEach(function () {
-    // Set up an in-memory SQLite database for testing
-    $this->pdo = new PDO('sqlite::memory:');
-    $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $this->pdo->exec(
-        '
-        CREATE TABLE users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT NOT NULL,
-            password TEXT NOT NULL,
-            api_token TEXT DEFAULT NULL
-        )
-    '
-    );
+    $this->pdo = createTestDatabase();
 
     // Insert a test user
     $hash = password_hash('secret123', PASSWORD_DEFAULT);
@@ -158,9 +147,7 @@ describe('Auth', function () {
 
     describe('token-based auth', function () {
         it('authenticates via bearer token in header', function () {
-            // Generate a token for the test user
-            $token = bin2hex(random_bytes(32));
-            $this->pdo->prepare('UPDATE users SET api_token = ? WHERE id = 1')->execute([$token]);
+            $token = User::findById(1)->generateApiToken();
 
             $session = createTestSession();
             $request = createAuthMockRequest('GET', '/', ['Authorization' => "Bearer $token"]);
@@ -176,6 +163,19 @@ describe('Auth', function () {
             $auth = createAuthWithDb($this->pdo, $session, $request);
 
             expect($auth->check())->toBeFalse();
+        });
+
+        it('uses the token and not the session when both are sent', function () {
+            User::create('other', 'secret123');
+            $session = createTestSession();
+            $session->set('auth_user_id', 1);
+            $token = User::findByUsername('other')->generateApiToken();
+
+            $request = createAuthMockRequest('GET', '/', ['Authorization' => "Bearer $token"]);
+            expect(createAuthWithDb($this->pdo, $session, $request)->user()->username)->toBe('other');
+
+            $request = createAuthMockRequest('GET', '/', ['Authorization' => 'Bearer invalidtoken']);
+            expect(createAuthWithDb($this->pdo, $session, $request)->check())->toBeFalse();
         });
 
         it('ignores non-bearer authorization header', function () {
@@ -218,11 +218,7 @@ function createAuthMockRequest(string $method = 'GET', string $uri = '/', array 
  */
 function createAuthWithDb(PDO $pdo, SessionManager $session, Request $request): Auth
 {
-    // Use reflection to inject our test PDO into the Database singleton
-    $ref = new ReflectionClass(\Mint\Core\Database\Database::class);
-    $prop = $ref->getProperty('connection');
-    $prop->setAccessible(true);
-    $prop->setValue(null, $pdo);
+    useTestDatabase($pdo);
 
     return new Auth($session, $request);
 }

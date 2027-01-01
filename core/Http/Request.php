@@ -63,6 +63,18 @@ class Request
     }
 
     /**
+     * Get the API token from the "Authorization: Bearer ..." header.
+     *
+     * @return string|null
+     */
+    public function getBearerToken(): ?string
+    {
+        $header = $this->getHeader('Authorization') ?? '';
+
+        return str_starts_with($header, 'Bearer ') ? substr($header, 7) : null;
+    }
+
+    /**
      * Get the JSON-decoded request body.
      *
      * @return array<string, mixed>

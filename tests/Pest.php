@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Mint\Core\Database\Database;
+use Mint\Core\Database\MigrationRepository;
+use Mint\Core\Database\MigrationRunner;
 use Mint\Core\Http\SessionManager;
 
 /*
@@ -70,4 +73,31 @@ function createTestSession(): SessionManager
             $this->regenerate();
         }
     };
+}
+
+/**
+ * Creates an in-memory database with the real migrations and makes the app use it.
+ */
+function createTestDatabase(): PDO
+{
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+    ob_start();
+    (new MigrationRunner($pdo, new MigrationRepository($pdo)))->run(
+        MigrationRunner::load(dirname(__DIR__) . '/database/Migrations')
+    );
+    ob_end_clean();
+
+    useTestDatabase($pdo);
+
+    return $pdo;
+}
+
+/**
+ * Makes the app use the given database connection.
+ */
+function useTestDatabase(PDO $pdo): void
+{
+    (new ReflectionClass(Database::class))->setStaticPropertyValue('connection', $pdo);
 }

@@ -100,22 +100,19 @@ class Auth
 
         $this->resolved = true;
 
-        // Try session-based auth
-        $userId = $this->session->get('auth_user_id');
-        if ($userId !== null) {
-            $this->user = User::findById((int)$userId);
-            return $this->user;
-        }
-
-        // Try token-based auth
-        $header = $this->request->getHeader('Authorization');
-        if ($header !== null && str_starts_with($header, 'Bearer ')) {
-            $token = substr($header, 7);
+        // A request that sends a token is judged by that token only
+        $token = $this->request->getBearerToken();
+        if ($token !== null) {
             $this->user = User::findByToken($token);
             return $this->user;
         }
 
-        return null;
+        $userId = $this->session->get('auth_user_id');
+        if ($userId !== null) {
+            $this->user = User::findById((int)$userId);
+        }
+
+        return $this->user;
     }
 
     /**

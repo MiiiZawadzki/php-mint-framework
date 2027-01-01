@@ -83,12 +83,12 @@ class AuthController
             return;
         }
 
-        if (User::findByUsername($credentials->username) !== null) {
+        $user = User::create($credentials->username, $credentials->password);
+        if ($user === null) {
             $this->renderRegister($response, 'Username already taken.');
             return;
         }
 
-        $user = User::create($credentials->username, $credentials->password);
         $this->auth->login($user);
 
         $response->redirect('/dashboard');

@@ -2,13 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Database\Migrations;
-
 use Mint\Core\Database\MigrationInterface;
-use PDO;
 
-class CreateUsersTable implements MigrationInterface
-{
+return new class implements MigrationInterface {
     /**
      * Get the migration name.
      *
@@ -50,4 +46,4 @@ class CreateUsersTable implements MigrationInterface
     {
         $pdo->exec("DROP TABLE IF EXISTS users");
     }
-}
+};

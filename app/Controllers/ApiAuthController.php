@@ -66,12 +66,12 @@ class ApiAuthController
             return;
         }
 
-        if (User::findByUsername($credentials->username) !== null) {
+        $user = User::create($credentials->username, $credentials->password);
+        if ($user === null) {
             $response->send(['error' => 'Username already taken.'], 409);
             return;
         }
 
-        $user = User::create($credentials->username, $credentials->password);
         $token = $user->generateApiToken();
 
         $response->send($this->userTokenPayload($user, $token), 201);
@@ -84,7 +84,27 @@ class ApiAuthController
      */
     private function userTokenPayload(User $user, string $token): array
     {
-        return ['data' => ['user' => ['id' => $user->id, 'username' => $user->username], 'token' => $token]];
+        return [
+            'data' => [
+                'user' => ['id' => $user->id, 'username' => $user->username],
+                'token' => $token,
+                'expires_in' => User::TOKEN_LIFETIME,
+            ],
+        ];
+    }
+
+    /**
+     * Handle an API logout request. The token stops working.
+     *
+     * @param  Request  $request
+     * @param  Response  $response
+     * @return void
+     */
+    public function logout(Request $request, Response $response): void
+    {
+        $this->auth->user()->revokeApiToken();
+
+        $response->send(['data' => ['message' => 'Logged out.']]);
     }
 
     /**

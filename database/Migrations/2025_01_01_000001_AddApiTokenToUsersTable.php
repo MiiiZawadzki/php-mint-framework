@@ -2,13 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Database\Migrations;
-
 use Mint\Core\Database\MigrationInterface;
-use PDO;
 
-class AddApiTokenToUsersTable implements MigrationInterface
-{
+return new class implements MigrationInterface {
     /**
      * Get the migration name.
      *
@@ -42,4 +38,4 @@ class AddApiTokenToUsersTable implements MigrationInterface
     {
         $pdo->exec('ALTER TABLE users DROP COLUMN api_token');
     }
-}
+};
