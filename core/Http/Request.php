@@ -23,7 +23,8 @@ class Request
      */
     public function getUri(): string
     {
-        return parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        // parse_url() fails on paths such as "//"
+        return preg_split('/[?#]/', $_SERVER['REQUEST_URI'], 2)[0];
     }
 
     /**
@@ -59,6 +60,18 @@ class Request
         $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
 
         return $_SERVER[$key] ?? null;
+    }
+
+    /**
+     * Get the API token from the "Authorization: Bearer ..." header.
+     *
+     * @return string|null
+     */
+    public function getBearerToken(): ?string
+    {
+        $header = $this->getHeader('Authorization') ?? '';
+
+        return str_starts_with($header, 'Bearer ') ? substr($header, 7) : null;
     }
 
     /**

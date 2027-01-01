@@ -70,6 +70,12 @@ describe('Request', function () {
             expect($request->getUri())->toBe('/api/users/123');
         });
 
+        it('handles a path that starts with two slashes', function (string $uri) {
+            $_SERVER['REQUEST_URI'] = $uri;
+
+            expect((new Request())->getUri())->toBe('//');
+        })->with(['//', '//?page=1']);
+
         it('strips query string from URI', function () {
             $_SERVER['REQUEST_URI'] = '/users?page=1&sort=name';
 

@@ -16,4 +16,5 @@ Route::post('/api/register', [ApiAuthController::class, 'register']);
 // Protected API routes
 Route::middleware([ApiAuthMiddleware::class], function () {
     Route::get('/api/user', [ApiAuthController::class, 'user']);
+    Route::post('/api/logout', [ApiAuthController::class, 'logout']);
 });

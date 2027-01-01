@@ -41,8 +41,11 @@ class Response
      */
     public function render(string $view, array $data = []): void
     {
+        // Hold the output back, so a view can still start the session (csrf_field)
+        ob_start();
         extract($data);
         require $view;
+        ob_end_flush();
     }
 
     /**

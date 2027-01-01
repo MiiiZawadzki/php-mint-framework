@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mint\Core\Auth;
 
 use App\Models\User;
+use Mint\Core\Http\Csrf;
 use Mint\Core\Http\Request;
 use Mint\Core\Http\SessionManager;
 
@@ -56,19 +57,22 @@ class Auth
      */
     public function login(User $user): void
     {
+        // New session ID and CSRF token, so ones known before login can't be used after it
+        $this->session->regenerate();
+        $this->session->remove(Csrf::SESSION_KEY);
         $this->session->set('auth_user_id', $user->id);
         $this->user = $user;
         $this->resolved = true;
     }
 
     /**
-     * Log out the current user.
+     * Log out the current user and delete all their session data.
      *
      * @return void
      */
     public function logout(): void
     {
-        $this->session->remove('auth_user_id');
+        $this->session->destroy();
         $this->user = null;
         $this->resolved = true;
     }
@@ -96,22 +100,19 @@ class Auth
 
         $this->resolved = true;
 
-        // Try session-based auth
-        $userId = $this->session->get('auth_user_id');
-        if ($userId !== null) {
-            $this->user = User::findById((int)$userId);
-            return $this->user;
-        }
-
-        // Try token-based auth
-        $header = $this->request->getHeader('Authorization');
-        if ($header !== null && str_starts_with($header, 'Bearer ')) {
-            $token = substr($header, 7);
+        // A request that sends a token is judged by that token only
+        $token = $this->request->getBearerToken();
+        if ($token !== null) {
             $this->user = User::findByToken($token);
             return $this->user;
         }
 
-        return null;
+        $userId = $this->session->get('auth_user_id');
+        if ($userId !== null) {
+            $this->user = User::findById((int)$userId);
+        }
+
+        return $this->user;
     }
 
     /**

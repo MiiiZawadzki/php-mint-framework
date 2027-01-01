@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | PHP-MINT</title>
+    <title>Dashboard | PHP Mint</title>
     <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 
 <nav class="corner-nav">
     <form method="POST" action="/logout">
+        <?= csrf_field() ?>
         <button type="submit" class="btn btn-danger">LOGOUT</button>
     </form>
 </nav>

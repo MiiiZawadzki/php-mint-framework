@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Mint\Core\Auth\Auth;
 use Mint\Core\Container;
+use Mint\Core\Http\Csrf;
 
 if (!function_exists('app')) {
     /**
@@ -32,6 +33,19 @@ if (!function_exists('auth')) {
     function auth(): Auth
     {
         return app(Auth::class);
+    }
+}
+
+if (!function_exists('csrf_field')) {
+    /**
+     * Get the hidden CSRF field. Every form that uses POST needs it.
+     *
+     * @return string
+     * @throws ReflectionException
+     */
+    function csrf_field(): string
+    {
+        return '<input type="hidden" name="_token" value="' . app(Csrf::class)->token() . '">';
     }
 }
 
