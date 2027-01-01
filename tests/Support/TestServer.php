@@ -46,7 +46,7 @@ class TestServer
     {
         $address = substr($this->url, strlen('http://'));
         $this->process = $this->run(
-            ['-d', "session.save_path={$this->directory}", '-S', $address, '-t', 'public', 'public/index.php'],
+            ['-d', "session.save_path={$this->directory}", '-S', $address, '-t', 'public'],
             ['file', $this->directory . '/output.log', 'a'],
         );
 

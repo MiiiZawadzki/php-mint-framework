@@ -59,6 +59,15 @@ describe('Web login', function () {
     });
 });
 
+describe('Styles', function () {
+    it('are served next to the app', function () {
+        $response = $this->browser->get('/assets/style.css');
+
+        expect($response->status)->toBe(200);
+        expect($response->header('Content-Type'))->toStartWith('text/css');
+    });
+});
+
 describe('Session cookie', function () {
     it('is hidden from JavaScript and from forms on other sites', function () {
         $cookie = $this->browser->get('/login')->header('Set-Cookie');
